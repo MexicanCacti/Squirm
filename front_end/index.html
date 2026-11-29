@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Squirm | Chatrooms</title>
+  </head>
+<body>
+  <header><h1>Squirm</h1><div class="muted">Real-time chatrooms</div></header>
+<main>
+    <div class="layout">
+      <section>
+        <h2> Auth stuff</h2>
+        <button id="login-button">Login</button>
+        <button id="register-button">Register</button>
+        <button id="logout-button">Logout</button>
+      </section>
+      <section>
+        <h2>Available chatrooms</h2>
+        <p id="status" class="muted">Loading chatrooms...</p>
+        <div id="rooms"></div>
+        <button id="refresh" type="button">Refresh list</button>
+      </section>
+      <section>
+        <h2>Create a chatroom</h2>
+        <form id="create-form">
+          <label for="name">Name</label>
+          <input id="name" maxlength="100" required placeholder="e.g. General">
+          <label for="description">Description</label>
+          <textarea id="description" rows="4" placeholder="What is this room for?"></textarea>
+          <button id="create-button" type="submit">Create chatroom</button>
+        </form>
+        <p class="muted">Local development: requests use the backend's test authentication middleware.</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    const roomsElement = document.getElementById('rooms');
+    const statusElement = document.getElementById('status');
+    const api = '/chatrooms';
+
+    async function request(url, options = {}) {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        let detail = `HTTP ${response.status}`;
+        try { const data = await response.json(); detail = data.error || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function loadRooms() {
+      statusElement.className = 'muted';
+      statusElement.textContent = 'Loading chatrooms...';
+      roomsElement.replaceChildren();
+      try {
+        const rooms = await request(api);
+        statusElement.textContent = rooms.length ? '' : 'No chatrooms yet.';
+        for (const room of rooms) {
+          const row = document.createElement('div');
+          row.className = 'room';
+          const details = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = room.name;
+          const description = document.createElement('p');
+          description.textContent = room.description || 'No description';
+          details.append(title, description);
+          const join = document.createElement('button');
+          join.type = 'button';
+          join.textContent = 'Join';
+          join.addEventListener('click', async () => {
+            join.disabled = true;
+            try {
+              await request(`/chatrooms/${room.id}/members`, { method: 'POST' });
+              location.href = `/chatroom.html?id=${encodeURIComponent(room.id)}`;
+            } catch (error) {
+              statusElement.className = 'error';
+              statusElement.textContent = error.message;
+              join.disabled = false;
+            }
+          });
+          row.append(details, join);
+          roomsElement.append(row);
+        }
+      } catch (error) {
+        statusElement.className = 'error';
+        statusElement.textContent = `Could not load chatrooms: ${error.message}`;
+      }
+    }
+
+    document.getElementById('refresh').addEventListener('click', loadRooms);
+    document.getElementById('create-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('create-button');
+      button.disabled = true;
+      try {
+        const room = await request(api, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            description: document.getElementById('description').value
+          })
+        });
+        document.getElementById('create-form').reset();
+        await loadRooms();
+        statusElement.className = 'muted';
+        statusElement.textContent = `Created chatroom ${room.name}.`;
+      } catch (error) {
+        statusElement.className = 'error';
+        statusElement.textContent = `Could not create chatroom: ${error.message}`;
+      } finally { button.disabled = false; }
+    });
+    loadRooms();
+  </script>
+    <script type="module">
+        import {
+            login,
+            register,
+            logout,
+            isAuthenticated
+        } from "/js/auth.js";
+
+        document.getElementById("login-button").onclick = login;
+        document.getElementById("register-button").onclick = register;
+        document.getElementById("logout-button").onclick = logout;
+
+        const authenticated = isAuthenticated();
+
+        document.getElementById("login-button").hidden = authenticated;
+        document.getElementById("register-button").hidden = authenticated;
+        document.getElementById("logout-button").hidden = !authenticated;
+    </script>
+</body>
+</html>

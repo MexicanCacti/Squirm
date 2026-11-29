@@ -38,8 +38,8 @@ func (msg_q *MessageQueue) Dequeue() *Message {
 			msg_q.Values = msg_q.Values[1:]
 			msg_q.Lock.Unlock()
 			return &msg
+		} else {
+			return nil
 		}
-		return nil
 	}
-	return nil
 }

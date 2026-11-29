@@ -22,3 +22,15 @@ func RegisterChatroomRoutes(router *gin.Engine, chatroomHandler *handlers.Chatro
 
 	authenticated.GET("/:id/ws", webSocketHandler.HandleConnection)
 }
+
+func RegisterUserRoutes(router *gin.Engine, userHandler *handlers.UserHandler, authenticationMiddleware gin.HandlerFunc) {
+	users := router.Group("users")
+
+	users.GET("/:id", userHandler.GetUserProfile)
+
+	authenticated := users.Group("")
+	authenticated.Use(authenticationMiddleware)
+
+	authenticated.GET("/me", userHandler.GetCurrentUser)
+	authenticated.PATCH("/me", userHandler.UpdateCurrentUser)
+}

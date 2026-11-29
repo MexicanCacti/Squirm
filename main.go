@@ -12,12 +12,16 @@ import (
 	"os"
 
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Fatal("failed to load .env file: ", err)
+	}
 	ctx := context.Background()
 
-	connectionString := os.Getenv("DATABASE_URL")
+	connectionString := os.Getenv("TEST_DATABASE_URL")
 	if connectionString == "" {
 		log.Fatal("connection string not configured")
 	}
@@ -32,17 +36,38 @@ func main() {
 	chatroomService := services.NewChatroomService(chatroomRepository)
 	chatroomHandler := handlers.NewChatroomHandler(chatroomService)
 
+	userRepository := repository.NewUserRepository(db)
+	userService := services.NewUserService(userRepository)
+	userHandler := handlers.NewUserHandler(userService)
+
 	chatroomRegistry := websocket.NewChatroomRegistry()
 	webSocketManager := websocket.NewWebSocketManager(chatroomRegistry, chatroomService)
 	webSocketHandler := handlers.NewWebSocketHandler(webSocketManager)
 
 	ginRouter := gin.Default()
 
-	authMiddleware := services.DevelopmentAuthMiddleware()
+	tokenVerifer, err := services.NewCognitoTokenVerifier(os.Getenv("COGNITO_REGION"), os.Getenv("COGNITO_USER_POOL_ID"), os.Getenv("COGNITO_CLIENT_ID"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	authenticationService := services.NewAuthenticationService(*tokenVerifer, userRepository)
+
+	authMiddleware := services.AuthenticationMiddleware(authenticationService)
 
 	router.RegisterChatroomRoutes(ginRouter, chatroomHandler, webSocketHandler, authMiddleware)
+	router.RegisterUserRoutes(ginRouter, userHandler, authMiddleware)
+	ginRouter.StaticFile("/", "./front_end/index.html")
+	ginRouter.StaticFile("/index.html", "./front_end/index.html")
+	ginRouter.StaticFile("/chatroom.html", "./front_end/chatroom.html")
+	ginRouter.Static("/js", "./front_end/js")
+	ginRouter.StaticFile("/callback.html", "./front_end/callback.html")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
 
-	if err := ginRouter.Run(":8080"); err != nil {
+	if err := ginRouter.Run(":" + port); err != nil {
 		log.Fatal(err)
 	}
 }

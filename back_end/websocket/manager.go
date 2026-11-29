@@ -37,7 +37,7 @@ func NewWebSocketManager(chatroomRegistry *ChatroomRegistry, chatroomService *se
 	return &WebSocketManager{chatroomRegistry: chatroomRegistry, chatroomService: chatroomService,
 		websocketUpgrader: websocket.Upgrader{ReadBufferSize: 1024, WriteBufferSize: 1024,
 			CheckOrigin: func(r *http.Request) bool {
-				return r.Header.Get("Origin") == "" || r.Header.Get("Origin") == "http://localhost:8080"
+				return true
 			}},
 	}
 }
