@@ -41,8 +41,10 @@ func main() {
 	userHandler := handlers.NewUserHandler(userService)
 
 	chatroomRegistry := websocket.NewChatroomRegistry()
-	webSocketManager := websocket.NewWebSocketManager(chatroomRegistry, chatroomService)
-	webSocketHandler := handlers.NewWebSocketHandler(webSocketManager)
+	webSocketManager := websocket.NewWebSocketManager(chatroomRegistry, chatroomService, userService)
+	ticketStorage := services.NewWebSocketTicketStorage()
+	webSocketHandler := handlers.NewWebSocketHandler(webSocketManager, ticketStorage)
+	ticketHandler := handlers.NewWebSocketTicketHandler(ticketStorage, chatroomService)
 
 	ginRouter := gin.Default()
 
@@ -54,13 +56,14 @@ func main() {
 	authenticationService := services.NewAuthenticationService(*tokenVerifer, userRepository)
 
 	authMiddleware := services.AuthenticationMiddleware(authenticationService)
+	cognitoUserHandler := handlers.NewCognitoUserHandler(authenticationService, userService)
 
-	router.RegisterChatroomRoutes(ginRouter, chatroomHandler, webSocketHandler, authMiddleware)
-	router.RegisterUserRoutes(ginRouter, userHandler, authMiddleware)
+	router.RegisterChatroomRoutes(ginRouter, chatroomHandler, webSocketHandler, ticketHandler, authMiddleware)
+	router.RegisterUserRoutes(ginRouter, userHandler, cognitoUserHandler, authMiddleware)
+	ginRouter.Static("/js", "./front_end/js")
 	ginRouter.StaticFile("/", "./front_end/index.html")
 	ginRouter.StaticFile("/index.html", "./front_end/index.html")
 	ginRouter.StaticFile("/chatroom.html", "./front_end/chatroom.html")
-	ginRouter.Static("/js", "./front_end/js")
 	ginRouter.StaticFile("/callback.html", "./front_end/callback.html")
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterChatroomRoutes(router *gin.Engine, chatroomHandler *handlers.ChatroomHandler, webSocketHandler *handlers.WebSocketHandler, authenticationMiddleware gin.HandlerFunc) {
+func RegisterChatroomRoutes(router *gin.Engine, chatroomHandler *handlers.ChatroomHandler, webSocketHandler *handlers.WebSocketHandler, ticketHandler *handlers.WebSocketTicketHandler, authenticationMiddleware gin.HandlerFunc) {
 	chatrooms := router.Group("/chatrooms")
 
 	chatrooms.GET("", chatroomHandler.ListChatrooms)
@@ -20,13 +20,15 @@ func RegisterChatroomRoutes(router *gin.Engine, chatroomHandler *handlers.Chatro
 	authenticated.POST("/:id/members", chatroomHandler.JoinChatroom)
 	authenticated.DELETE("/:id/members/me", chatroomHandler.LeaveChatroom)
 
-	authenticated.GET("/:id/ws", webSocketHandler.HandleConnection)
+	authenticated.POST("/:id/ws-ticket", ticketHandler.IssueTicket)
+	chatrooms.GET("/:id/ws", webSocketHandler.HandleConnection)
 }
 
-func RegisterUserRoutes(router *gin.Engine, userHandler *handlers.UserHandler, authenticationMiddleware gin.HandlerFunc) {
-	users := router.Group("users")
+func RegisterUserRoutes(router *gin.Engine, userHandler *handlers.UserHandler, cognitoUserHandler *handlers.CognitoUserHandler, authenticationMiddleware gin.HandlerFunc) {
+	users := router.Group("/users")
 
 	users.GET("/:id", userHandler.GetUserProfile)
+	users.POST("/link", cognitoUserHandler.LinkUser)
 
 	authenticated := users.Group("")
 	authenticated.Use(authenticationMiddleware)

@@ -1,109 +1,57 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Squirm | Chatroom</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Squirm | Chatroom</title>
 </head>
+
 <body>
-  <header><h1>Squirm</h1><a href="/index.html">Back to chatrooms</a></header>
-  <main>
-    <section class="panel">
-      <div class="heading">
-        <h2 id="room-name">Chatroom</h2>
-        <p id="status" role="status">Connecting...</p>
-      </div>
-      <div id="messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
-      <form id="message-form">
-        <input id="message-input" maxlength="4096" autocomplete="off" placeholder="Type a message..." aria-label="Message" required disabled>
-        <button id="send-button" type="submit" disabled>Send</button>
-      </form>
-    </section>
-  </main>
-  <script>
-    const params = new URLSearchParams(location.search);
-    const roomID = params.get('id');
-    const statusElement = document.getElementById('status');
-    const messagesElement = document.getElementById('messages');
-    const input = document.getElementById('message-input');
-    const sendButton = document.getElementById('send-button');
-    let socket;
-    // Development authentication currently assigns every tab the same user ID.
-    const localUserID = 1;
+    <header>
+        <h1>Squirm</h1>
+        <a href="/index.html">Back to chatrooms</a>
+    </header>
 
-    function setStatus(text, error = false) {
-      statusElement.textContent = text;
-      statusElement.className = error ? 'error' : '';
-    }
+    <main>
+        <section class="panel">
+            <div class="heading">
+                <h2 id="room-name">Chatroom</h2>
 
-    function appendMessage(author, content, isMine = false, isSystem = false) {
-      const item = document.createElement('div');
-      item.className = `message${isMine ? ' mine' : ''}${isSystem ? ' system' : ''}`;
-      if (!isSystem) {
-        const label = document.createElement('small');
-        label.textContent = author;
-        item.append(label);
-      }
-      const text = document.createElement('span');
-      text.textContent = content;
-      item.append(text);
-      messagesElement.append(item);
-      messagesElement.scrollTop = messagesElement.scrollHeight;
-    }
+                <p id="status" role="status">
+                    Connecting...
+                </p>
+            </div>
 
-    async function initialize() {
-      if (!roomID || !/^\d+$/.test(roomID) || Number(roomID) <= 0) {
-        setStatus('Invalid chatroom ID.', true);
-        return;
-      }
-      try {
-        const response = await fetch(`/chatrooms/${encodeURIComponent(roomID)}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const room = await response.json();
-        document.getElementById('room-name').textContent = room.name;
-      } catch (error) {
-        setStatus(`Could not load chatroom: ${error.message}`, true);
-        return;
-      }
+            <div
+                id="messages"
+                role="log"
+                aria-live="polite"
+                aria-label="Chat messages"
+            ></div>
 
-      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(`${protocol}//${location.host}/chatrooms/${encodeURIComponent(roomID)}/ws`);
-      socket.addEventListener('open', () => {
-        setStatus('Connected');
-        input.disabled = false;
-        sendButton.disabled = false;
-        input.focus();
-      });
-      socket.addEventListener('message', event => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'chat_message') {
-            appendMessage(`User ${data.user_id}`, data.content, data.user_id === localUserID);
-          } else if (data.type === 'user_left') {
-            appendMessage('', `User ${data.user_id} disconnected`, false, true);
-          }
-        } catch (error) {
-          appendMessage('', 'Received an invalid server message.', false, true);
-        }
-      });
-      socket.addEventListener('error', () => setStatus('WebSocket connection error.', true));
-      socket.addEventListener('close', () => {
-        input.disabled = true;
-        sendButton.disabled = true;
-        setStatus('Disconnected', true);
-      });
-    }
+            <form id="message-form">
+                <input
+                    id="message-input"
+                    maxlength="4096"
+                    autocomplete="off"
+                    placeholder="Type a message..."
+                    aria-label="Message"
+                    required
+                    disabled
+                >
 
-    document.getElementById('message-form').addEventListener('submit', event => {
-      event.preventDefault();
-      const content = input.value.trim();
-      if (!content || !socket || socket.readyState !== WebSocket.OPEN) return;
-      socket.send(JSON.stringify({ type: 'chat_message', content }));
-      input.value = '';
-      input.focus();
-    });
-    window.addEventListener('pagehide', () => { if (socket) socket.close(1000, 'Leaving page'); });
-    initialize();
-  </script>
+                <button
+                    id="send-button"
+                    type="submit"
+                    disabled
+                >
+                    Send
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <script type="module" src="/js/chatroom.js"></script>
 </body>
 </html>

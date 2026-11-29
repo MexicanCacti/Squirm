@@ -1,22 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Squirm Authentication</title>
 </head>
 <body>
     <p id="status">Completing authentication...</p>
 
-    <script type="module">
-        import { handleCallback } from "/js/auth.js";
-
-        try {
-            await handleCallback();
-            window.location.replace("/");
-        } catch (error) {
-            document.getElementById("status").textContent =
-                "Authentication failed: " + error.message;
-        }
-    </script>
+    <script type="module" src="/js/callback.js"></script>
 </body>
 </html>

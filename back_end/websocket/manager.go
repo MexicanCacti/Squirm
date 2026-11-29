@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"sync"
@@ -20,24 +21,25 @@ type IncomingEvent struct {
 type OutgoingEvent struct {
 	Type       string `json:"type"`
 	UserID     int64  `json:"user_id,omitempty"`
+	Username   string `json:"username,omitempty"`
 	ChatroomID int64  `json:"chatroom_id,omitempty"`
 	Content    string `json:"content,omitempty"`
 }
 
 type WebSocketManager struct {
-	chatroomRegistry *ChatroomRegistry
-	chatroomService  *services.ChatroomService
-
+	chatroomRegistry  *ChatroomRegistry
+	chatroomService   *services.ChatroomService
+	userService       *services.UserService
 	websocketUpgrader websocket.Upgrader
 	mu                sync.RWMutex
 	shuttingDown      bool
 }
 
-func NewWebSocketManager(chatroomRegistry *ChatroomRegistry, chatroomService *services.ChatroomService) *WebSocketManager {
-	return &WebSocketManager{chatroomRegistry: chatroomRegistry, chatroomService: chatroomService,
+func NewWebSocketManager(chatroomRegistry *ChatroomRegistry, chatroomService *services.ChatroomService, userService *services.UserService) *WebSocketManager {
+	return &WebSocketManager{chatroomRegistry: chatroomRegistry, chatroomService: chatroomService, userService: userService,
 		websocketUpgrader: websocket.Upgrader{ReadBufferSize: 1024, WriteBufferSize: 1024,
 			CheckOrigin: func(r *http.Request) bool {
-				return true
+				return r.Header.Get("Origin") == "http://localhost:8000"
 			}},
 	}
 }
@@ -125,9 +127,15 @@ func (webSocketManager *WebSocketManager) HandleIncomingEvent(client *Client, me
 			return errors.New("message exceeds max size")
 		}
 
+		user, err := webSocketManager.userService.GetUserByID(context.Background(), client.UserID)
+		if err != nil {
+			return fmt.Errorf("failed to get message sender: %w", err)
+		}
+
 		outgoing := OutgoingEvent{
 			Type:       "chat_message",
 			UserID:     client.UserID,
+			Username:   user.Username,
 			ChatroomID: client.ChatroomID,
 			Content:    event.Content,
 		}

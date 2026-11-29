@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"Squirm/back_end/services"
 	"Squirm/back_end/websocket"
 	"database/sql"
 	"errors"
@@ -13,10 +14,11 @@ import (
 
 type WebSocketHandler struct {
 	WebSocketManager *websocket.WebSocketManager
+	ticketStorage    *services.WebSocketTicketStorage
 }
 
-func NewWebSocketHandler(webSocketManager *websocket.WebSocketManager) *WebSocketHandler {
-	return &WebSocketHandler{WebSocketManager: webSocketManager}
+func NewWebSocketHandler(webSocketManager *websocket.WebSocketManager, ticketStorage *services.WebSocketTicketStorage) *WebSocketHandler {
+	return &WebSocketHandler{WebSocketManager: webSocketManager, ticketStorage: ticketStorage}
 }
 
 func (handler *WebSocketHandler) HandleConnection(ginContext *gin.Context) {
@@ -26,8 +28,15 @@ func (handler *WebSocketHandler) HandleConnection(ginContext *gin.Context) {
 		return
 	}
 
-	userID, ok := getAuthenticatedUserID(ginContext)
-	if !ok {
+	ticket := ginContext.Query("ticket")
+	if ticket == "" {
+		ginContext.JSON(http.StatusUnauthorized, gin.H{"error": "missing websocket ticket"})
+		return
+	}
+
+	userID, err := handler.ticketStorage.ConsumeTicket(ticket, chatroomID)
+	if err != nil {
+		ginContext.JSON(http.StatusUnauthorized, gin.H{"error": "invalid/expired websocket ticket"})
 		return
 	}
 
