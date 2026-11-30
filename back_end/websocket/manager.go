@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"sync"
 
 	"github.com/gorilla/websocket"
@@ -39,7 +40,9 @@ func NewWebSocketManager(chatroomRegistry *ChatroomRegistry, chatroomService *se
 	return &WebSocketManager{chatroomRegistry: chatroomRegistry, chatroomService: chatroomService, userService: userService,
 		websocketUpgrader: websocket.Upgrader{ReadBufferSize: 1024, WriteBufferSize: 1024,
 			CheckOrigin: func(r *http.Request) bool {
-				return r.Header.Get("Origin") == "http://localhost:8000"
+				allowedOrigin := os.Getenv("FRONTEND_ORIGIN")
+				return allowedOrigin != "" &&
+					r.Header.Get("Origin") == allowedOrigin
 			}},
 	}
 }
