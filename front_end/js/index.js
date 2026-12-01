@@ -7,7 +7,6 @@ import {
     authenticatedFetch
 } from "/js/auth.js";
 
-// API endpoints
 const CHATROOM_API = "/chatrooms";
 
 // DOM elements
@@ -24,10 +23,6 @@ const createForm = document.getElementById("create-form");
 const createButton = document.getElementById("create-button");
 const createSection = document.getElementById("create-section");
 
-// --------------------------------------------------
-// Authentication UI
-// --------------------------------------------------
-
 function updateAuthenticationUI() {
     const authenticated = isAuthenticated();
 
@@ -41,10 +36,6 @@ function updateAuthenticationUI() {
         ? "Authenticated"
         : "Log in to create or join chatrooms.";
 }
-
-// --------------------------------------------------
-// HTTP Request Helper
-// --------------------------------------------------
 
 async function request(
     url,
@@ -62,7 +53,7 @@ async function request(
             const data = await response.json();
             detail = data.error || detail;
         } catch (_) {
-            // Response body was not JSON.
+            
         }
 
         throw new Error(detail);
@@ -75,10 +66,6 @@ async function request(
     return response.json();
 }
 
-// --------------------------------------------------
-// Load Available Chatrooms
-// --------------------------------------------------
-
 async function loadRooms() {
     statusElement.className = "muted";
     statusElement.textContent = "Loading chatrooms...";
@@ -86,7 +73,6 @@ async function loadRooms() {
     roomsElement.replaceChildren();
 
     try {
-        // Public endpoint: no authentication required.
         const rooms = await request(CHATROOM_API);
 
         statusElement.textContent = rooms.length
@@ -104,10 +90,6 @@ async function loadRooms() {
             `Could not load chatrooms: ${error.message}`;
     }
 }
-
-// --------------------------------------------------
-// Create Chatroom Listing Element
-// --------------------------------------------------
 
 function createChatroomElement(room) {
     const row = document.createElement("div");
@@ -137,10 +119,6 @@ function createChatroomElement(room) {
     return row;
 }
 
-// --------------------------------------------------
-// Join Chatroom
-// --------------------------------------------------
-
 async function joinChatroom(chatroomID, button) {
     if (!isAuthenticated()) {
         statusElement.className = "error";
@@ -152,7 +130,7 @@ async function joinChatroom(chatroomID, button) {
     button.disabled = true;
 
     try {
-        // Protected endpoint: attach Cognito token.
+        
         await request(
             `/chatrooms/${chatroomID}/members`,
             {
@@ -161,7 +139,7 @@ async function joinChatroom(chatroomID, button) {
             true
         );
 
-        // Navigate to the chatroom page.
+        
         window.location.href =
             `/chatroom.html?id=${encodeURIComponent(chatroomID)}`;
 
@@ -173,10 +151,6 @@ async function joinChatroom(chatroomID, button) {
         button.disabled = false;
     }
 }
-
-// --------------------------------------------------
-// Create Chatroom
-// --------------------------------------------------
 
 async function createChatroom(event) {
     event.preventDefault();
@@ -204,7 +178,7 @@ async function createChatroom(event) {
     createButton.disabled = true;
 
     try {
-        // Protected endpoint: attach Cognito token.
+        
         const room = await request(
             CHATROOM_API,
             {
@@ -238,10 +212,6 @@ async function createChatroom(event) {
     }
 }
 
-// --------------------------------------------------
-// Event Listeners
-// --------------------------------------------------
-
 loginButton.addEventListener("click", login);
 
 registerButton.addEventListener("click", register);
@@ -251,10 +221,6 @@ logoutButton.addEventListener("click", logout);
 refreshButton.addEventListener("click", loadRooms);
 
 createForm.addEventListener("submit", createChatroom);
-
-// --------------------------------------------------
-// Initialize Homepage
-// --------------------------------------------------
 
 updateAuthenticationUI();
 loadRooms();

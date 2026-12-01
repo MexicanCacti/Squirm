@@ -282,11 +282,5 @@ func main() {
 		log.Printf("WebSocket shutdown error: %v", err)
 	}
 
-	// Stop accepting new HTTP connections and
-	// wait for ordinary HTTP requests to finish.
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
-		log.Printf("HTTP shutdown error: %v", err)
-	}
-
 	log.Println("Squirm backend stopped")
 }
